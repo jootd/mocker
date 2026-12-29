@@ -69,7 +69,7 @@ claude mcp add --transport http mocker http://localhost:8080/_mocker/mcp --heade
 
 Other clients can use the same URL and header. Agents can create, edit and delete mocks, import specs and read the request log.
 
-## Documentation
+## [Documentation](https://jootd.github.io/mocker-site/docs/)
 
 - [Matching and responses](docs/responses.md): rules, placeholders, CORS and the request log
 - [Import and export](docs/import.md): OpenAPI, and keeping mocks in git
