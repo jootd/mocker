@@ -72,13 +72,13 @@ WebSocket mocks have a file of their own, in the **…** menu next to WebSockets
 
 | | AsyncAPI 2.x or 3.x, JSON or YAML | Browser recording (HAR) |
 |---|---|---|
-| Where from | the service's docs, or your backend team | Chrome: DevTools → Network, load the page, then the download button |
+| Where from | the service's docs, or your backend team | Chrome or Edge: DevTools → Network, load the page, then the download button. Firefox leaves the messages out |
 | Gives you | every documented message | the real messages with their real delays |
 | Lacks | when the server sends something by itself | everything that didn't happen while you recorded |
 
 **AsyncAPI:** a request with a documented reply becomes a rule. Of the messages that the server sends by itself, the ticked ones are sent when an app connects. Messages come from the document's examples, or are made up from its schemas, so check them against the real service.
 
-**Recordings:** what came before the app's first message is sent on connect. What followed each message of the app becomes the reply to it. Ids such as `id` and `reqid` are copied from the question, so they fit your app's. Everything else is replayed as recorded, including old dates. Each rule keeps 50 messages and then goes quiet.
+**Recordings:** what came before the app's first message is sent on connect. What followed each message of the app becomes the reply to it. Ids such as `id` and `reqid` are copied from the question, so they fit your app's. Everything else is replayed as recorded, including old dates. Each rule keeps up to 1,000 messages and then goes quiet.
 
 A recording can contain tokens and private messages. Mocker leaves out addresses' query strings, headers and cookies, but not what is in the messages. Look before you share the mocks.
 

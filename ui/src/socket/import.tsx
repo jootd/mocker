@@ -18,10 +18,11 @@ const isMockerFile = (text: string) => {
 /** Recordings are big and full of cookies. Only the WebSocket parts leave the browser. */
 const slim = (text: string) => {
   try {
-    const entries = JSON.parse(text)?.log?.entries;
+    const { creator, entries } = JSON.parse(text)?.log ?? {};
     if (!Array.isArray(entries)) return text;
     return JSON.stringify({
       log: {
+        creator: { name: creator?.name },
         entries: entries
           .filter((e) => e?._webSocketMessages?.length)
           .map((e) => ({ startedDateTime: e.startedDateTime, request: { url: e.request?.url }, _webSocketMessages: e._webSocketMessages })),

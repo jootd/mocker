@@ -1,12 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, CopyPlus, Plus, Trash2, TriangleAlert, X } from "lucide-react";
+import { CopyPlus, Trash2, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { ApiError, Fields } from "../api";
 import { Conditions } from "../conditions";
 import { MOD, RULES, ruleOf, STATUS } from "../lib";
 import { Button, CodeEditor, Confirm, Dialog, Field, IconButton, Kbd, Message } from "../ui";
-import { sockets, type Message as Outgoing, type Rule, type RuleInput, type SocketEndpoint, type Trigger } from "./api";
+import { sockets, type Rule, type RuleInput, type SocketEndpoint, type Trigger } from "./api";
+import { Messages } from "./messages";
 import { BodyEditor, Choice, FORMATS, NumberInput, Toggle } from "./parts";
 
 const BLANK: RuleInput = {
@@ -32,7 +33,12 @@ function clean({ name, on, conditions, matchMode, matchBody, format, template, m
   if (on === "refuse") return { ...r, messages: [], repeatMs: 0, closeCode: 0, closeReason: "" };
   return { ...r, body: "" };
 }
-const same = (a: RuleInput, b: RuleInput) => JSON.stringify(clean(a)) === JSON.stringify(clean(b));
+/** Runs on every key press, and recorded messages can be megabytes, so those are not turned into JSON. */
+function same(a: RuleInput, b: RuleInput) {
+  const { messages: x, ...restA } = clean(a);
+  const { messages: y, ...restB } = clean(b);
+  return x.length === y.length && x.every((m, i) => m === y[i] || (m.delayMs === y[i].delayMs && m.body === y[i].body)) && JSON.stringify(restA) === JSON.stringify(restB);
+}
 
 const TRIGGERS: [Trigger, string][] = [
   ["message", "A message arrives"],
@@ -119,17 +125,13 @@ export function RuleEditor({ endpoint, saved, hiddenBy, onDirty, onSaved, onDupl
   }, []);
 
   const act = (fn: () => Promise<void>) => fn().catch((e: Error) => void toast.error(e.message));
-  const edit = (i: number, patch: Partial<Outgoing>) => set({ messages: value.messages.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
-  const swap = (i: number, by: number) => {
-    const messages = [...value.messages];
-    [messages[i], messages[i + by]] = [messages[i + by], messages[i]];
-    set({ messages });
-  };
   // "Message 2: Not valid JSON" marks that message's editor.
   const badMessage = Number(/^Message (\d+):/.exec(errors.messages ?? "")?.[1]) - 1;
 
+  // relative: visually hidden inputs are positioned, and would otherwise make
+  // the whole page taller than the window, so that it scrolls away.
   return (
-    <section aria-label="Rule editor" className="flex min-w-0 flex-1 flex-col lg:overflow-y-auto">
+    <section aria-label="Rule editor" className="relative flex min-w-0 flex-1 flex-col lg:overflow-y-auto">
       {clash && (
         <Dialog title="Someone else changed this rule" description="They saved it while you were editing. Your changes are still here and not live yet." onClose={() => setClash(false)}>
           <div className="flex flex-wrap justify-end gap-2">
@@ -251,41 +253,8 @@ export function RuleEditor({ endpoint, saved, hiddenBy, onDirty, onSaved, onDupl
             </div>
           ) : (
             <>
-              <ol className="space-y-4">
-                {value.messages.map((m, i) => (
-                  <li key={i}>
-                    <div className="flex items-start gap-1">
-                      <div className="min-w-0 flex-1">
-                        <BodyEditor label={`Message ${i + 1}`} value={m.body} onChange={(body) => edit(i, { body })} format={value.format} template={value.template} path={endpoint.path} conditions={value.conditions} invalid={badMessage === i}>
-                          <span className="tabular-nums">{i + 1}.</span>
-                          <span>after</span>
-                          <NumberInput label={`Delay of message ${i + 1} in ms`} className="h-8 w-20" value={m.delayMs} onChange={(delayMs) => edit(i, { delayMs })} />
-                          <span>ms</span>
-                        </BodyEditor>
-                      </div>
-                      <div className="flex flex-col">
-                        <IconButton label={`Remove message ${i + 1}`} onClick={() => set({ messages: value.messages.filter((_, j) => j !== i) })}>
-                          <X size={15} />
-                        </IconButton>
-                        {value.messages.length > 1 && (
-                          <>
-                            <IconButton label={`Move message ${i + 1} up`} disabled={i === 0} onClick={() => swap(i, -1)}>
-                              <ArrowUp size={14} />
-                            </IconButton>
-                            <IconButton label={`Move message ${i + 1} down`} disabled={i === value.messages.length - 1} onClick={() => swap(i, 1)}>
-                              <ArrowDown size={14} />
-                            </IconButton>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ol>
+              <Messages value={value.messages} onChange={(messages) => set({ messages })} format={value.format} template={value.template} path={endpoint.path} conditions={value.conditions} bad={badMessage} />
               <Message error={errors.messages} />
-              <Button className="mt-3" onClick={() => set({ messages: [...value.messages, { body: value.format === "json" ? "{}" : "", delayMs: value.messages.length ? 1000 : 0 }] })}>
-                <Plus size={14} /> Add message
-              </Button>
             </>
           )}
           <div className="mt-5">
