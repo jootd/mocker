@@ -3,15 +3,13 @@ import { Download, Ellipsis, Plus, Upload } from "lucide-react";
 import { DropdownMenu as M } from "radix-ui";
 import { useRef, useState, type FormEvent } from "react";
 import { NavLink, useNavigate } from "react-router";
-import { toast } from "sonner";
 import { ApiError, type Project } from "../api";
-import { plural } from "../lib";
-import { Button, Confirm, Dialog, Field, IconButton } from "../ui";
+import { Button, Dialog, Field, IconButton } from "../ui";
 import { sockets, socketUrl, type SocketEndpoint } from "./api";
+import { ImportSockets } from "./import";
 
 /** The project's WebSocket endpoints, below the HTTP ones. */
 export function SocketList({ project, filter, onPick }: { project: Project; filter: string; onPick: () => void }) {
-  const client = useQueryClient();
   const [adding, setAdding] = useState(false);
   const [file, setFile] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -39,7 +37,7 @@ export function SocketList({ project, filter, onPick }: { project: Project; filt
               <M.Item className={item} onSelect={() => input.current?.click()}>
                 <Upload size={14} /> Import WebSockets…
               </M.Item>
-              <p className="px-2 py-1.5 text-xs text-faint">These have a file of their own. The project export has HTTP endpoints only.</p>
+              <p className="px-2 py-1.5 text-xs text-faint">These have a file of their own. The project export has HTTP endpoints only. You can also import AsyncAPI files and browser recordings (HAR).</p>
             </M.Content>
           </M.Portal>
         </M.Root>
@@ -65,7 +63,7 @@ export function SocketList({ project, filter, onPick }: { project: Project; filt
       <input
         ref={input}
         type="file"
-        accept=".json,application/json"
+        accept=".json,.yaml,.yml,.har,application/json"
         aria-label="WebSocket mocks file"
         className="hidden"
         onChange={async (e) => {
@@ -74,24 +72,7 @@ export function SocketList({ project, filter, onPick }: { project: Project; filt
           if (picked) setFile(await picked.text());
         }}
       />
-      {file !== null && (
-        <Confirm
-          title={`Import WebSockets into ${project.name}?`}
-          description="Endpoints with the same path are replaced. The others stay."
-          action="Import"
-          onClose={() => setFile(null)}
-          onConfirm={async () => {
-            try {
-              const { endpoints } = await sockets.importFile(project.id, file);
-              await Promise.all([client.invalidateQueries({ queryKey: ["sockets"] }), client.invalidateQueries({ queryKey: ["socket"] })]);
-              toast.success(`Imported ${plural(endpoints, "WebSocket endpoint")}`);
-            } catch (e) {
-              toast.error("Nothing was imported", { description: (e as Error).message, duration: 10000 });
-            }
-            setFile(null);
-          }}
-        />
-      )}
+      {file !== null && <ImportSockets project={project} file={file} onClose={() => setFile(null)} />}
       {adding && <SocketDialog project={project} onClose={() => setAdding(false)} onSaved={onPick} />}
     </section>
   );

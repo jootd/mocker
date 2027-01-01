@@ -52,6 +52,14 @@ export type Connection = {
 };
 export type ConnectionDetail = Connection & { message: string; headers: Header[]; checks: Check[]; lines: Line[] };
 
+/** What another kind of file would become. */
+export type Converted = {
+  kind: "asyncapi" | "recording";
+  title: string;
+  endpoints: { path: string; rules: RuleInput[]; unprompted: { name: string; body: string; format: Format }[] }[];
+  notes: string[];
+};
+
 const base = "/_mocker/api/sockets";
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -95,6 +103,7 @@ export const sockets = {
     call<{ sent: number }>("POST", `/endpoints/${endpointId}/send`, m),
 
   exportUrl: (projectId: number) => `${base}/projects/${projectId}/export`,
+  convert: (projectId: number, file: string, side: string) => call<Converted>("POST", `/projects/${projectId}/convert?side=${side}`, file),
   importFile: (projectId: number, file: string) => call<{ endpoints: number }>("POST", `/projects/${projectId}/import`, file),
 };
 
