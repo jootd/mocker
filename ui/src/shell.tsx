@@ -11,6 +11,7 @@ import { api, type Endpoint, type Project } from "./api";
 import { EndpointDialog, ProjectDialog } from "./dialogs";
 import { useImport } from "./import";
 import { mockUrl, MOD, plural } from "./lib";
+import { SocketList } from "./socket/sidebar"; // websocket:
 import { Button, Confirm, IconButton, Kbd } from "./ui";
 
 const LAST = "mocker:last-project";
@@ -267,6 +268,7 @@ function Sidebar({ project, projects, endpoints, error, open, onPick }: { projec
         {shown?.length === 0 && (
           <p className="px-2 py-1 text-faint">{endpoints!.length === 0 ? "No endpoints yet." : `Nothing matches “${filter.trim()}”.`}</p>
         )}
+        <SocketList project={project} filter={q} onPick={onPick} /> {/* websocket: */}
       </nav>
 
       <button type="button" onClick={() => open("palette")} className="flex items-center justify-between border-t border-line px-4 py-2.5 text-faint transition-colors hover:text-ink">
