@@ -20,7 +20,7 @@ Rules are checked top to bottom and the first match is used. There are three kin
 
 Conditions on the query, headers and path look at the address and headers the app connected with. Body fields and "Whole message" look at the message. They work as for [HTTP responses](responses.md), and so do placeholders: `{{body.type}}` is a field of the message, `{{path.id}}` comes from the address.
 
-Each message can wait before it is sent. After the last one, the connection stays open, the messages repeat, or the connection closes with a code. A repeating rule that is triggered again starts over.
+A rule can send up to 2,000 messages. Pick one in the list to edit it below. Each message can wait before it is sent. After the last one, the connection stays open, the messages repeat, or the connection closes with a code. A repeating rule that is triggered again starts over.
 
 Saved changes also reach apps that are connected. Deleting the endpoint or changing its path disconnects them.
 
@@ -51,6 +51,13 @@ The last 100 connections are kept in memory, each with its latest 200 messages (
 ## Export and import
 
 WebSocket mocks have a file of their own, in the **…** menu next to WebSockets. The project export has HTTP endpoints only. An import replaces endpoints with the same path and keeps the others.
+
+From a script, use the project's number, which is in the address of its pages (`/p/1`). Import the HTTP file first, because it creates the project.
+
+```sh
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/_mocker/api/sockets/projects/1/export > food.websockets.json
+curl -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' --data-binary @food.websockets.json http://localhost:8080/_mocker/api/sockets/projects/1/import
+```
 
 ```json
 {
