@@ -93,7 +93,7 @@ export function BodyEditor({ label, value, onChange, format, template, path, con
         onChange(text);
       }}
     >
-      <div className="mb-1.5 flex min-h-8 items-center gap-1">
+      <div className="mb-1.5 flex min-h-8 flex-wrap items-center gap-1 whitespace-nowrap">
         <div className="mr-auto flex items-center gap-2 text-muted">{children ?? label}</div>
         {template && <ValueMenu path={path} conditions={conditions} answers={answers} editor={editor} />}
         {format === "json" && (
