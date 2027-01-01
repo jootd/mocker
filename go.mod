@@ -1,6 +1,6 @@
 module github.com/jootd/mocker
 
-go 1.26.0
+go 1.26.12
 
 require (
 	github.com/jmoiron/sqlx v1.4.0

@@ -77,7 +77,7 @@ Other clients can use the same URL and header. Agents can create, edit and delet
 
 ## Build from source
 
-Needs Go 1.25+ and Node 20.19+. No C compiler.
+Needs Go 1.26+ and Node 20.19+. No C compiler.
 
 ```sh
 make run     # build and start, with data in ./data
