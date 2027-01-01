@@ -253,7 +253,7 @@ export function RuleEditor({ endpoint, saved, hiddenBy, onDirty, onSaved, onDupl
             </div>
           ) : (
             <>
-              <Messages value={value.messages} onChange={(messages) => set({ messages })} format={value.format} template={value.template} path={endpoint.path} conditions={value.conditions} bad={badMessage} />
+              <Messages value={value.messages} onChange={(messages) => set({ messages })} format={value.format} template={value.template} path={endpoint.path} conditions={value.conditions} answers={value.on === "message"} bad={badMessage} />
               <Message error={errors.messages} />
             </>
           )}

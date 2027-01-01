@@ -16,13 +16,14 @@ const wait = (ms: number) => (ms < 1000 ? `${ms} ms` : `${+(ms / 1000).toFixed(1
  * The messages a rule sends. Recordings have hundreds, so they are one line
  * each in a box that scrolls by itself, and only the chosen one has an editor.
  */
-export function Messages({ value, onChange, format, template, path, conditions, bad }: {
+export function Messages({ value, onChange, format, template, path, conditions, answers, bad }: {
   value: Message[];
   onChange: (m: Message[]) => void;
   format: Format;
   template: boolean;
   path: string;
   conditions: Condition[];
+  answers: boolean;
   /** Index of the message that the server refused, or NaN. */
   bad: number;
 }) {
@@ -134,7 +135,7 @@ export function Messages({ value, onChange, format, template, path, conditions, 
             </IconButton>
           </div>
           {/* A new key gives each message its own undo history. */}
-          <Body key={`${at}/${value.length}`} label={`Message ${at + 1}`} body={message.body} onChange={(body) => edit({ body })} format={format} template={template} path={path} conditions={conditions} invalid={bad === at}>
+          <Body key={`${at}/${value.length}`} label={`Message ${at + 1}`} body={message.body} onChange={(body) => edit({ body })} format={format} template={template} path={path} conditions={conditions} answers={answers} invalid={bad === at}>
             <span>Send after</span>
             <NumberInput label={`Delay of message ${at + 1} in ms`} className="h-8 w-20" value={message.delayMs} onChange={(delayMs) => edit({ delayMs })} />
             <span>ms</span>

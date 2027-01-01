@@ -3,10 +3,10 @@ import { Switch } from "radix-ui";
 import { useRef, type ReactNode } from "react";
 import type { Condition } from "../api";
 import { formatJson } from "../lib";
-import { PlaceholderMenu } from "../placeholders";
 import { Button, CodeEditor } from "../ui";
 import { toast } from "sonner";
 import type { Format } from "./api";
+import { ValueMenu } from "./values";
 
 /** A few choices side by side. */
 export function Choice<T extends string>({ name, label, options, value, onChange }: { name: string; label: string; options: [T, string][]; value: T; onChange: (v: T) => void }) {
@@ -68,7 +68,7 @@ export function focusEditor(box: HTMLElement | null) {
 }
 
 /** Something to send, with the tools to write it. */
-export function BodyEditor({ label, value, onChange, format, template, path, conditions = [], invalid, children }: {
+export function BodyEditor({ label, value, onChange, format, template, path, conditions = [], answers = false, invalid, children }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
@@ -76,6 +76,8 @@ export function BodyEditor({ label, value, onChange, format, template, path, con
   template: boolean;
   path: string;
   conditions?: Condition[];
+  /** Whether this answers a message of the app, whose fields can be used. */
+  answers?: boolean;
   invalid?: boolean;
   children?: ReactNode;
 }) {
@@ -93,7 +95,7 @@ export function BodyEditor({ label, value, onChange, format, template, path, con
     >
       <div className="mb-1.5 flex min-h-8 items-center gap-1">
         <div className="mr-auto flex items-center gap-2 text-muted">{children ?? label}</div>
-        {template && <PlaceholderMenu path={path} conditions={conditions} editor={editor} />}
+        {template && <ValueMenu path={path} conditions={conditions} answers={answers} editor={editor} />}
         {format === "json" && (
           <Button
             variant="ghost"
