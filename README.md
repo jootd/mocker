@@ -7,6 +7,7 @@ A mock HTTP server with a web UI. Define endpoints and responses in the browser,
 - **Response rules:** an endpoint can have several responses, checked top to bottom. Rules match on query, header, path or body. Each response has its own status, headers, delay and body.
 - **Request log:** the last 300 requests, with the rules that were checked and why they didn't match. You can create a response from a failed request.
 - **Placeholders:** bodies can use values from the request, such as `{{path.id}}`, and generated ones, such as `{{uuid}}` and `{{now}}`.
+- **WebSockets:** scripted replies, streams and refusals, a **Send now** button, and a log of both sides. See [WebSockets](docs/websockets.md).
 - **OpenAPI import:** OpenAPI 3.x and Swagger 2.0, JSON or YAML.
 - **JSON export:** no ids or timestamps, so files diff well in git.
 - **MCP server:** for Claude Code and other MCP clients.
@@ -72,6 +73,7 @@ Other clients can use the same URL and header. Agents can create, edit and delet
 ## Documentation
 
 - [Matching and responses](docs/responses.md): rules, placeholders, CORS and the request log
+- [WebSockets](docs/websockets.md): rules, sending by hand, and the connection log
 - [Import and export](docs/import.md): OpenAPI, and keeping mocks in git
 - [Servers, settings and accounts](docs/server.md): HTTPS with Docker, all settings, invites and tokens
 
