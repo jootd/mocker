@@ -31,7 +31,7 @@ import (
 // version is set when a release is built.
 var version = "dev"
 
-const usage = `Mocker serves fake HTTP backends, with a web UI and an MCP server.
+const usage = `Mocker serves fake APIs, with a web UI and an MCP server.
 
 Usage:
   mocker [flags]           start the server

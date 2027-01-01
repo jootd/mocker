@@ -35,7 +35,7 @@ Anything left out of a response gets its default, so files are quick to write by
 {
   "mocker": 1,
   "projects": [{
-    "name": "shop",
+    "name": "food",
     "endpoints": [{
       "method": "GET",
       "path": "/users/{id}",

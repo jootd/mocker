@@ -1,6 +1,6 @@
 # <img src="docs/icon.svg" width="28" height="28" alt=""> Mocker
 
-A mock HTTP and WebSocket server with a web UI. Define endpoints and responses in the browser, point your app at them, and see every request it sends. Written in Go. One binary, one SQLite file.
+A mock API server with a web UI. Stand in for HTTP and WebSocket APIs: decide in the browser what they answer, point your app at them, and see everything it sends. Written in Go. One binary, one SQLite file.
 
 ![An endpoint in Mocker, with its responses on the left and the selected response open for editing](docs/screenshot.png)
 
@@ -47,14 +47,14 @@ To share it with a team, see [Run it on a server](docs/server.md#run-it-on-a-ser
 
 ## Example
 
-1. Create a project called `shop`.
+1. Create a project called `food`.
 2. Add the endpoint `GET /users/{id}` and give its response this body:
    ```
    {"id": {{path.id}}, "name": "Ana"}
    ```
 3. Save, and call it:
    ```sh
-   curl http://localhost:8080/shop/users/42
+   curl http://localhost:8080/food/users/42
    # {"id": 42, "name": "Ana"}
    ```
 
