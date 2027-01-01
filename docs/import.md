@@ -25,6 +25,8 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/_mocker/api/export 
 curl -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' --data-binary @mocks.mocker.json 'http://localhost:8080/_mocker/api/import?existing=replace'
 ```
 
+These files have HTTP endpoints only. [WebSocket mocks](websockets.md#export-and-import) have a file of their own, which is imported after this one.
+
 Files have no ids or timestamps, so they diff well in git. An import is all or nothing. `existing=replace` overwrites projects of the same name, `existing=copy` adds them as `name-2`, and without either the import stops with a 409.
 
 Anything left out of a response gets its default, so files are quick to write by hand or with an AI agent:
@@ -33,7 +35,7 @@ Anything left out of a response gets its default, so files are quick to write by
 {
   "mocker": 1,
   "projects": [{
-    "name": "shop",
+    "name": "food",
     "endpoints": [{
       "method": "GET",
       "path": "/users/{id}",

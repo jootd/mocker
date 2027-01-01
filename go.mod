@@ -3,6 +3,7 @@ module github.com/jootd/mocker
 go 1.26.12
 
 require (
+	github.com/coder/websocket v1.8.17
 	github.com/jmoiron/sqlx v1.4.0
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/xeipuuv/gojsonschema v1.2.0

@@ -1,12 +1,13 @@
 # <img src="docs/icon.svg" width="28" height="28" alt=""> Mocker
 
-A mock HTTP server with a web UI. Define endpoints and responses in the browser, point your app at them, and see every request it sends. Written in Go. One binary, one SQLite file.
+A mock API server with a web UI. Stand in for HTTP and WebSocket APIs: decide in the browser what they answer, point your app at them, and see everything it sends. Written in Go. One binary, one SQLite file.
 
 ![An endpoint in Mocker, with its responses on the left and the selected response open for editing](docs/screenshot.png)
 
 - **Response rules:** an endpoint can have several responses, checked top to bottom. Rules match on query, header, path or body. Each response has its own status, headers, delay and body.
 - **Request log:** the last 300 requests, with the rules that were checked and why they didn't match. You can create a response from a failed request.
 - **Placeholders:** bodies can use values from the request, such as `{{path.id}}`, and generated ones, such as `{{uuid}}` and `{{now}}`.
+- **WebSockets:** scripted replies, streams and refusals, a **Send now** button, and a log of both sides. Start from an AsyncAPI file or a recording made in Chrome. See [WebSockets](docs/websockets.md).
 - **OpenAPI import:** OpenAPI 3.x and Swagger 2.0, JSON or YAML.
 - **JSON export:** no ids or timestamps, so files diff well in git.
 - **MCP server:** for Claude Code and other MCP clients.
@@ -46,18 +47,20 @@ To share it with a team, see [Run it on a server](docs/server.md#run-it-on-a-ser
 
 ## Example
 
-1. Create a project called `shop`.
+1. Create a project called `food`.
 2. Add the endpoint `GET /users/{id}` and give its response this body:
    ```
    {"id": {{path.id}}, "name": "Ana"}
    ```
 3. Save, and call it:
    ```sh
-   curl http://localhost:8080/shop/users/42
+   curl http://localhost:8080/food/users/42
    # {"id": 42, "name": "Ana"}
    ```
 
 Mocks answer without a login, so don't put real secrets in them.
+
+For a complete example, see [Basil](https://github.com/jootd/mocker-food-app), a food delivery app whose whole backend is mocked: login, orders, payment errors, live tracking and a support chat.
 
 ## MCP server
 
@@ -67,11 +70,12 @@ Choose **Connect an AI agent** in the project menu. It creates a token and fills
 claude mcp add --transport http mocker http://localhost:8080/_mocker/mcp --header "Authorization: Bearer $TOKEN"
 ```
 
-Other clients can use the same URL and header. Agents can create, edit and delete mocks, import specs and read the request log.
+Other clients can use the same URL and header. Agents can create, edit and delete mocks, import specs and read the request log. The tools for WebSockets are [a second server](docs/websockets.md#ai-agents).
 
 ## [Documentation](https://jootd.github.io/mocker-site/docs/)
 
 - [Matching and responses](docs/responses.md): rules, placeholders, CORS and the request log
+- [WebSockets](docs/websockets.md): rules, sending by hand, the connection log, and importing real services
 - [Import and export](docs/import.md): OpenAPI, and keeping mocks in git
 - [Servers, settings and accounts](docs/server.md): HTTPS with Docker, all settings, invites and tokens
 
@@ -86,7 +90,7 @@ make test
 make dist    # archives for every system, in ./dist
 ```
 
-Pushing a tag such as `v1.0.0` publishes the release and the Docker image.
+To release, describe the version in [CHANGELOG.md](CHANGELOG.md), then push its tag, such as `v1.1.0`. That publishes the binaries and the Docker image, with the changelog entry as release notes.
 
 ## License
 

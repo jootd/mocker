@@ -23,6 +23,7 @@ import (
 	"github.com/jootd/mocker/mocks"
 	"github.com/jootd/mocker/reqlog"
 	"github.com/jootd/mocker/router"
+	"github.com/jootd/mocker/socket" // websocket: optional feature, see docs/websockets.md
 	"github.com/jootd/mocker/ui"
 	"github.com/jootd/mocker/web/api"
 )
@@ -30,7 +31,7 @@ import (
 // version is set when a release is built.
 var version = "dev"
 
-const usage = `Mocker serves fake HTTP backends, with a web UI and an MCP server.
+const usage = `Mocker serves fake APIs, with a web UI and an MCP server.
 
 Usage:
   mocker [flags]           start the server
@@ -284,13 +285,19 @@ func newHandler(ctx context.Context, db *sqlx.DB, guard *auth.Auth, publicURL st
 	if err := live.Reload(ctx); err != nil {
 		return nil, err
 	}
+	sockets, err := socket.New(ctx, db) // websocket:
+	if err != nil {                     // websocket:
+		return nil, err // websocket:
+	} // websocket:
 
 	const admin = "/" + api.ReservedProject
 	adminMux := http.NewServeMux()
-	adminAPI := api.New(store, requests, live.Reload)
+	adminAPI := api.New(store, requests, sockets.After(live.Reload)) // websocket: was live.Reload
 	adminMux.Handle(admin+"/api/auth/", http.StripPrefix(admin+"/api/auth", guard.Handler()))
 	adminMux.Handle(admin+"/api/", guard.Login(http.StripPrefix(admin+"/api", adminAPI.Handler())))
 	adminMux.Handle(admin+"/mcp", guard.Token(adminAPI.MCP(publicURL)))
+	adminMux.Handle(admin+"/api/sockets/", guard.Login(http.StripPrefix(admin+"/api/sockets", sockets.API()))) // websocket:
+	adminMux.Handle(admin+"/mcp/sockets", guard.Token(sockets.MCP(publicURL)))                                 // websocket:
 	adminMux.Handle(admin+"/", http.StripPrefix(admin, ui.Handler()))
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -303,6 +310,7 @@ func newHandler(ctx context.Context, db *sqlx.DB, guard *auth.Auth, publicURL st
 			w.Header().Set("X-Content-Type-Options", "nosniff")
 			w.Header().Set("Referrer-Policy", "same-origin")
 			adminMux.ServeHTTP(w, r)
+		case sockets.Serve(w, r): // websocket: answered, unless it isn't one
 		default:
 			// Not behind a ServeMux: it would clean and redirect mock paths.
 			live.ServeHTTP(w, r)

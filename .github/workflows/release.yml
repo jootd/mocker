@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: ./scripts/notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm, cache-dependency-path: ui/package-lock.json }
       - uses: actions/setup-go@v5
@@ -35,6 +36,6 @@ jobs:
             ghcr.io/${{ github.repository }}:${{ github.ref_name }}
             ghcr.io/${{ github.repository }}:latest
       # Last, so a release only appears when everything else worked.
-      - run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --notes-file "$RUNNER_TEMP/notes.md"
         env:
           GH_TOKEN: ${{ github.token }}

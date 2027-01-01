@@ -9,6 +9,7 @@ import { EndpointPage } from "./endpoint";
 import "./index.css";
 import { LogPage } from "./log";
 import { ProjectHome, Shell, Welcome } from "./shell";
+import { SocketPage } from "./socket/page"; // websocket:
 
 const client = new QueryClient({
   defaultOptions: {
@@ -24,6 +25,7 @@ const router = createBrowserRouter(
         { path: "/", element: <Welcome /> },
         { path: "/p/:pid", element: <ProjectHome /> },
         { path: "/p/:pid/e/:eid", element: <EndpointPage /> },
+        { path: "/p/:pid/ws/:eid", element: <SocketPage /> }, // websocket:
         { path: "/p/:pid/log", element: <LogPage /> },
         { path: "*", element: <Navigate to="/" replace /> },
       ],
