@@ -1,6 +1,7 @@
 package socket
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -77,36 +78,41 @@ func (s *Server) importProject(r *http.Request, id int) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	var in file
-	if json.Unmarshal(raw, &in) != nil || in.Version == 0 {
-		return nil, bad("This isn't an export of WebSocket mocks.")
-	}
-	if in.Version > fileVersion {
-		return nil, bad("This file was made by a newer Mocker. Update this one to import it.")
-	}
-	if len(in.Endpoints) == 0 {
-		return nil, bad("This file has no endpoints.")
-	}
 	if _, err := s.projects.Project(r.Context(), id); err != nil {
 		return nil, err
 	}
-	existing, err := s.store.endpoints(r.Context(), id)
+	n, err := s.importFile(r.Context(), raw, id)
+	return map[string]int{"endpoints": n}, err
+}
+
+func (s *Server) importFile(ctx context.Context, raw []byte, projectID int) (int, error) {
+	var in file
+	if json.Unmarshal(raw, &in) != nil || in.Version == 0 {
+		return 0, bad("This isn't an export of WebSocket mocks.")
+	}
+	if in.Version > fileVersion {
+		return 0, bad("This file was made by a newer Mocker. Update this one to import it.")
+	}
+	if len(in.Endpoints) == 0 {
+		return 0, bad("This file has no endpoints.")
+	}
+	existing, err := s.store.endpoints(ctx, projectID)
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
 	var list []branch
 	var seen []Endpoint
 	for i, fe := range in.Endpoints {
 		e := Endpoint{ID: -i - 1, Path: api.NormalizePath(fe.Path)}
 		if f := checkEndpoint(e, seen); len(f) > 0 {
-			return nil, bad(e.Path + ": " + f["path"])
+			return 0, bad(e.Path + ": " + f["path"])
 		}
 		seen = append(seen, e)
 		rules, err := readRules(fe.Rules, e.Path)
 		if err != nil {
-			return nil, bad(e.Path + ": " + err.Error())
+			return 0, bad(e.Path + ": " + err.Error())
 		}
-		e.ID, e.ProjectID = 0, id
+		e.ID, e.ProjectID = 0, projectID
 		for _, x := range existing {
 			if api.SamePath(x.Path, e.Path) {
 				e.ID = x.ID
@@ -114,8 +120,8 @@ func (s *Server) importProject(r *http.Request, id int) (any, error) {
 		}
 		list = append(list, branch{e, rules})
 	}
-	if _, err := s.store.put(r.Context(), list...); err != nil {
-		return nil, err
+	if _, err := s.store.put(ctx, list...); err != nil {
+		return 0, err
 	}
-	return map[string]int{"endpoints": len(list)}, nil
+	return len(list), nil
 }

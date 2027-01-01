@@ -111,6 +111,8 @@ func (t toolbox) server() *mcp.Server {
 	tool(s, "list_websockets", "List a project's WebSocket endpoints with their rules.", schema(projectProp, "project"), readOnly, t.list)
 	tool(s, "put_websocket", "Create a WebSocket endpoint in an existing project, or replace all rules of one. To change a rule, get them with list_websockets and send all of them back.",
 		schema(pathProp+`, "rules": {"type": "array", "description": "Left out: one rule that echoes every message.", "items": `+ruleSchema+`}`, "project", "path"), replaces, t.putEndpoint)
+	tool(s, "import_websockets", "Create WebSocket endpoints in an existing project from an AsyncAPI 2.x or 3.x document (JSON or YAML), a HAR recording, or an export of WebSocket mocks. Endpoints with the same path are replaced. An AsyncAPI document doesn't say when the server sends something by itself: the first such message is sent on connect, the others are returned as not_sent, for you to place with put_websocket.",
+		schema(projectProp+`, "content": {"type": "string", "description": "The whole file."}, "side": {"enum": ["server", "app"], "default": "server", "description": "Which program an AsyncAPI document describes. Sending and receiving swap with it."}`, "project", "content"), replaces, t.importAny)
 	tool(s, "delete_websocket", "Delete a WebSocket endpoint and close its connections.", schema(pathProp, "project", "path"), replaces, t.delete)
 	tool(s, "list_connections", "List the connections to an endpoint, newest first, open and closed. Kept in memory only.", schema(pathProp, "project", "path"), readOnly, t.listConns)
 	tool(s, "get_connection", "Get the handshake and the latest messages of one connection, with the reason when a message got no answer.", schema(`"id": {"type": "integer"}`, "id"), readOnly, t.getConn)
@@ -270,6 +272,64 @@ func (t toolbox) putEndpoint(ctx context.Context, in struct {
 	}
 	e.ID = ids[0]
 	return t.view(ctx, p, e)
+}
+
+func (t toolbox) importAny(ctx context.Context, in struct {
+	Project string `json:"project"`
+	Content string `json:"content"`
+	Side    string `json:"side"`
+}) (any, error) {
+	p, err := t.project(ctx, in.Project)
+	if err != nil {
+		return nil, err
+	}
+	type left struct {
+		Path string `json:"path"`
+		unprompted
+	}
+	var out struct {
+		Endpoints any      `json:"endpoints"`
+		NotSent   []left   `json:"not_sent,omitempty"`
+		Notes     []string `json:"notes,omitempty"`
+	}
+	raw := []byte(in.Content)
+	var probe file
+	if json.Unmarshal(raw, &probe) != nil || probe.Version == 0 {
+		c, err := convert(raw, in.Side == "app")
+		if err != nil {
+			return nil, err
+		}
+		out.Notes = c.Notes
+		for i, e := range c.Endpoints {
+			for j, u := range e.Unprompted {
+				if j > 0 {
+					out.NotSent = append(out.NotSent, left{e.Path, u})
+					continue
+				}
+				rule := blank()
+				rule.Name, rule.On, rule.Format, rule.Template = u.Name, OnConnect, u.Format, false
+				rule.Messages = mocks.List[Message]{{Body: u.Body}}
+				c.Endpoints[i].Rules = append(c.Endpoints[i].Rules, rule)
+			}
+		}
+		if raw, err = json.Marshal(map[string]any{"mockerSockets": fileVersion, "endpoints": c.Endpoints}); err != nil {
+			return nil, err
+		}
+	}
+	if _, err := t.importFile(ctx, raw, p.ID); err != nil {
+		return nil, err
+	}
+	if err := t.reload(context.WithoutCancel(ctx)); err != nil {
+		return nil, err
+	}
+	all, err := t.list(ctx, struct {
+		Project string `json:"project"`
+	}{in.Project})
+	if err != nil {
+		return nil, err
+	}
+	out.Endpoints = all.(map[string]any)["endpoints"]
+	return out, nil
 }
 
 func (t toolbox) delete(ctx context.Context, in target) (any, error) {

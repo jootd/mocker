@@ -68,6 +68,7 @@ func (s *Server) API() http.Handler {
 	write("POST /projects/{id}/endpoints", s.createEndpoint)
 	read("GET /projects/{id}/export", s.exportProject)
 	write("POST /projects/{id}/import", s.importProject)
+	read("POST /projects/{id}/convert", s.convertFile)
 
 	read("GET /endpoints/{id}", s.getEndpoint)
 	write("PUT /endpoints/{id}", s.updateEndpoint)
@@ -357,6 +358,18 @@ func (s *Server) getConnection(r *http.Request, id int) (any, error) {
 		return nil, sql.ErrNoRows
 	}
 	return d, nil
+}
+
+// convertFile shows what another kind of file would become. It stores nothing.
+func (s *Server) convertFile(r *http.Request, id int) (any, error) {
+	raw, err := readAll(r)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := s.projects.Project(r.Context(), id); err != nil {
+		return nil, err
+	}
+	return convert(raw, r.URL.Query().Get("side") == "app")
 }
 
 type sendRequest struct {

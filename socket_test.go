@@ -508,3 +508,57 @@ func TestSocketMCP(t *testing.T) {
 	conn.wantClose(websocket.StatusGoingAway, "deleted")
 	a.fails("delete_websocket", m{"project": "food", "path": "/x"}, "no WebSocket endpoint")
 }
+
+const asyncDoc = `{"asyncapi":"3.0.0","info":{"title":"T"},"channels":{"c":{"address":"/live","messages":{
+	"ping":{"payload":{"type":"object","properties":{"op":{"const":"ping"},"id":{"type":"integer"}}}},
+	"pong":{"payload":{"type":"object","properties":{"op":{"const":"pong"},"id":{"type":"integer"}}}},
+	"hello":{"payload":{"const":"hello"}},"later":{"payload":{"const":"later"}}}}},
+	"operations":{
+		"a":{"action":"receive","channel":{"$ref":"#/channels/c"},"messages":[{"$ref":"#/channels/c/messages/ping"}],"reply":{"messages":[{"$ref":"#/channels/c/messages/pong"}]}},
+		"b":{"action":"send","channel":{"$ref":"#/channels/c"},"messages":[{"$ref":"#/channels/c/messages/hello"},{"$ref":"#/channels/c/messages/later"}]}}}`
+
+func TestSocketConvert(t *testing.T) {
+	s, p, _ := wsMock(t)
+	export := fmt.Sprintf("/_mocker/api/sockets/projects/%d/export", p)
+	_, before := s.do("GET", export, "")
+	resp, body := s.do("POST", fmt.Sprintf("/_mocker/api/sockets/projects/%d/convert", p), asyncDoc)
+	if resp.StatusCode != 200 && resp.StatusCode != 201 {
+		t.Fatalf("%d %s", resp.StatusCode, body)
+	}
+	if _, after := s.do("GET", export, ""); after != before {
+		t.Error("converting changed something")
+	}
+	var c struct {
+		Endpoints []struct {
+			Path  string            `json:"path"`
+			Rules []json.RawMessage `json:"rules"`
+		} `json:"endpoints"`
+	}
+	if err := json.Unmarshal([]byte(body), &c); err != nil {
+		t.Fatal(err)
+	}
+	file, _ := json.Marshal(m{"mockerSockets": 1, "endpoints": c.Endpoints})
+	s.api("POST", fmt.Sprintf("/sockets/projects/%d/import", p), string(file), 201)
+	a := s.connect("/food/live")
+	a.send(`{"op":"ping","id":"x1"}`)
+	a.want("{\n  \"op\": \"pong\",\n  \"id\": \"x1\"\n}")
+	s.want("POST", fmt.Sprintf("/_mocker/api/sockets/projects/%d/convert", p), "nothing", 400, "neither")
+	s.want("POST", "/_mocker/api/sockets/projects/999/convert", asyncDoc, 404, "")
+}
+
+func TestSocketMCPImport(t *testing.T) {
+	s, _, _ := wsMock(t)
+	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
+	session, err := client.Connect(context.Background(), &mcp.StreamableClientTransport{Endpoint: s.URL + "/_mocker/mcp/sockets"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer session.Close()
+	a := agent{t, session}
+	a.fails("import_websockets", m{"project": "food", "content": "x"}, "neither")
+	a.ok("import_websockets", m{"project": "food", "content": asyncDoc}, "/food/live", `"not_sent"`, "later")
+	conn := s.connect("/food/live")
+	conn.want(`"hello"`)
+	_, file := s.do("GET", "/_mocker/api/sockets/projects/1/export", "")
+	a.ok("import_websockets", m{"project": "food", "content": file}, "/food/live", "/orders/{id}")
+}
