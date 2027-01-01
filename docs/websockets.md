@@ -85,7 +85,7 @@ curl -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' --dat
 
 **AsyncAPI:** a request with a documented reply becomes a rule. Of the messages that the server sends by itself, the ticked ones are sent when an app connects. Messages come from the document's examples, or are made up from its schemas, so check them against the real service.
 
-**Recordings:** what came before the app's first message is sent on connect. What followed each message of the app becomes the reply to it. Ids such as `id` and `reqid` are copied from the question, so they fit your app's. Everything else is replayed as recorded, including old dates. Each rule keeps up to 1,000 messages and then goes quiet.
+**Recordings:** what came before the app's first message is sent on connect. What followed each message of the app becomes the reply to it. Ids such as `id` and `reqid` are copied from the question, so they fit your app's. Everything else is replayed as recorded, including old dates. Each rule keeps up to 1,000 messages and then goes quiet. Of a very large recording, only the first 6 MB of messages are kept.
 
 A recording can contain tokens and private messages. Mocker leaves out addresses' query strings, headers and cookies, but not what is in the messages. Look before you share the mocks.
 
