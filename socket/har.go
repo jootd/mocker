@@ -14,13 +14,14 @@ import (
 
 // From a recording.
 const (
-	maxReplies  = 50  // per rule
-	maxRecorded = 100 // rules per endpoint
+	maxReplies  = 1000 // per rule, which leaves room to add some by hand
+	maxRecorded = 100  // rules per endpoint
 )
 
 // har is the part of a HAR file that Chrome adds for WebSockets.
 type har struct {
 	Log *struct {
+		Creator struct{ Name string }
 		Entries []struct {
 			Started string `json:"startedDateTime"`
 			Request struct{ URL string }
@@ -81,7 +82,11 @@ func convertRecording(raw []byte, out *conversion) error {
 		replay(entry.Frames, start, e, out)
 	}
 	if len(connections) == 0 {
-		out.note("It has no WebSocket messages. Open DevTools before the page connects, and export after some messages came in.")
+		if strings.Contains(strings.ToLower(file.Log.Creator.Name), "firefox") {
+			out.note("Firefox leaves them out when it saves a HAR file. Record the page in Chrome or Edge instead; the mock then works for every browser.")
+		} else {
+			out.note("Open DevTools before the page connects, and export after some messages came in.")
+		}
 	}
 	for path, n := range connections {
 		if n > 1 {
@@ -136,8 +141,9 @@ func replay(frames []frame, start float64, e *converted, out *conversion) {
 		}
 		rule := blank()
 		rule.Name, rule.On = "Connected", OnConnect
-		rule.Messages = spaced(before, start, rule.Name, out)
-		e.Rules = append(e.Rules, finish(rule, false))
+		if rule.Messages = spaced(before, start, rule.Name, out); len(rule.Messages) > 0 {
+			e.Rules = append(e.Rules, finish(rule, false))
+		}
 	}
 
 	silent := 0
@@ -165,6 +171,9 @@ func replay(frames []frame, start float64, e *converted, out *conversion) {
 		}
 		var filled bool
 		r.Messages = spaced(q.answers, q.at, q.label(), out)
+		if len(r.Messages) == 0 {
+			return
+		}
 		r.Messages, filled = q.fillIDs(r.Messages)
 		rules = append(rules, finish(r, filled))
 	}
@@ -214,11 +223,16 @@ func idsOf(fields map[string]json.RawMessage) []string {
 // spaced turns frames into messages with the delays they had.
 func spaced(frames []frame, from float64, name string, out *conversion) mocks.List[Message] {
 	if len(frames) > maxReplies {
-		out.note("“%s” got %d messages. The first %d are kept, then it goes quiet. To keep it going, set the rule to repeat.", shorten(name, 60), len(frames), maxReplies)
+		out.note("“%s” got %d messages. The first %d are kept, then it goes quiet.", shorten(name, 60), len(frames), maxReplies)
 		frames = frames[:maxReplies]
 	}
 	list := mocks.List[Message]{}
-	for _, f := range frames {
+	for i, f := range frames {
+		if out.text += len(f.Data); out.text > maxText {
+			out.text -= len(f.Data)
+			out.note("The recording is very large. Only the first %d of %d messages of “%s” are kept.", i, len(frames), shorten(name, 60))
+			break
+		}
 		ms := int(math.Round((f.Time - from) * 1000))
 		if ms > maxDelayMs {
 			out.note("A pause in “%s” was longer than a minute and was shortened.", shorten(name, 60))

@@ -14,7 +14,7 @@ import (
 const (
 	maxDelayMs  = 60_000
 	minRepeatMs = 100
-	maxMessages = 100
+	maxMessages = 2000
 	maxReason   = 123 // bytes, from the WebSocket standard
 )
 

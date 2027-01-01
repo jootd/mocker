@@ -14,6 +14,8 @@ import (
 const (
 	maxNotes     = 40
 	maxConverted = 200 // endpoints
+	// Of recorded text. Importing it must stay below maxBody, with every quote escaped.
+	maxText = 6 << 20
 )
 
 var errUnknownFile = errors.New("unknown file")
@@ -25,6 +27,8 @@ type conversion struct {
 	Title     string      `json:"title"`
 	Endpoints []converted `json:"endpoints"`
 	Notes     []string    `json:"notes"` // what to check or could not be carried over
+
+	text int // bytes of recorded messages so far
 }
 
 type converted struct {

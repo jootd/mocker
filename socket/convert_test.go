@@ -164,7 +164,7 @@ func TestConvertLongRecording(t *testing.T) {
 	for i := range 20000 {
 		fmt.Fprintf(&b, `{"type":"send","time":1,"opcode":1,"data":"{\"q\":%d,\"id\":%d}"},{"type":"receive","time":1,"opcode":1,"data":"{\"id\":%d}"},`, i, i, i)
 	}
-	for range 60 {
+	for range maxReplies + 10 {
 		b.WriteString(`{"type":"receive","time":1,"opcode":1,"data":"{\"id\":0}"},`)
 	}
 	start := time.Now()
@@ -178,5 +178,22 @@ func TestConvertLongRecording(t *testing.T) {
 	if n := len(c.Endpoints[0].Rules[0].Messages); n != maxReplies {
 		t.Errorf("%d messages", n)
 	}
-	has(t, c.Notes, "different conversations", "got 61 messages")
+	has(t, c.Notes, "different conversations", "got 1011 messages")
+}
+
+func TestConvertHugeRecording(t *testing.T) {
+	big := strings.Repeat("x", maxText/3)
+	frame := `{"type":"receive","time":1,"opcode":1,"data":"` + big + `"},`
+	c := converts(t, recording(`{"type":"send","time":1,"opcode":1,"data":"go"},`+strings.TrimSuffix(strings.Repeat(frame, 5), ",")), false)
+	if n := len(c.Endpoints[0].Rules[0].Messages); n != 3 {
+		t.Errorf("%d messages", n)
+	}
+	has(t, c.Notes, "first 3 of 5")
+}
+
+func TestConvertFirefoxRecording(t *testing.T) {
+	_, err := convert([]byte(`{"log":{"creator":{"name":"Firefox","version":"163.0"},"entries":[{"request":{"url":"wss://example.com/"}}]}}`), false)
+	if err == nil || !strings.Contains(err.Error(), "Firefox leaves them out") {
+		t.Error(err)
+	}
 }
