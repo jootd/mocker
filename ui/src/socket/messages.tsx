@@ -4,7 +4,7 @@ import type { Condition } from "../api";
 import { plural } from "../lib";
 import { Button, IconButton } from "../ui";
 import type { Format, Message } from "./api";
-import { BodyEditor, NumberInput } from "./parts";
+import { BodyEditor, focusEditor, NumberInput } from "./parts";
 
 /** A code editor gets slow with more than this in it. */
 const HEAVY = 100_000;
@@ -54,9 +54,7 @@ export function Messages({ value, onChange, format, template, path, conditions, 
   useEffect(() => {
     if (!added) return;
     panel.current?.scrollIntoView({ block: "nearest" });
-    // The editor is created a moment after it is rendered.
-    const timer = setTimeout(() => panel.current?.querySelector<HTMLElement>(".cm-content")?.focus({ preventScroll: true }), 30);
-    return () => clearTimeout(timer);
+    return focusEditor(panel.current);
   }, [added]);
 
   const insert = (i: number) => {

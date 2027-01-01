@@ -55,6 +55,9 @@ func checkBody(body string, format Format, template bool, path string) string {
 		body = t.Sample()
 	}
 	if format == JSON {
+		if strings.TrimSpace(body) == "" {
+			return "Write a message first. It is empty."
+		}
 		if _, err := router.ParseJSON([]byte(body)); err != nil {
 			return "Not valid JSON: " + err.Error()
 		}

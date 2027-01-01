@@ -1,4 +1,4 @@
-import type { EditorView } from "@codemirror/view";
+import { EditorView } from "@codemirror/view";
 import { Switch } from "radix-ui";
 import { useRef, type ReactNode } from "react";
 import type { Condition } from "../api";
@@ -57,6 +57,16 @@ export function NumberInput({ id, label, value, onChange, invalid, className = "
   );
 }
 
+/** Puts the cursor in the code editor inside box, which is created a moment after it is rendered. */
+export function focusEditor(box: HTMLElement | null) {
+  const timer = setTimeout(() => {
+    const content = box?.querySelector<HTMLElement>(".cm-content");
+    // Not content.focus(): without a text cursor, Firefox ignores what is typed.
+    if (content) EditorView.findFromDOM(content)?.focus();
+  }, 30);
+  return () => clearTimeout(timer);
+}
+
 /** Something to send, with the tools to write it. */
 export function BodyEditor({ label, value, onChange, format, template, path, conditions = [], invalid, children }: {
   label: string;
@@ -71,7 +81,16 @@ export function BodyEditor({ label, value, onChange, format, template, path, con
 }) {
   const editor = useRef<EditorView | null>(null);
   return (
-    <div>
+    <div
+      onPasteCapture={(e) => {
+        // {} is only there to start from. JSON pasted next to it would be invalid.
+        const text = e.clipboardData.getData("text/plain");
+        if (format !== "json" || value.trim() !== "{}" || !/^\s*[[{]/.test(text)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        onChange(text);
+      }}
+    >
       <div className="mb-1.5 flex min-h-8 items-center gap-1">
         <div className="mr-auto flex items-center gap-2 text-muted">{children ?? label}</div>
         {template && <PlaceholderMenu path={path} conditions={conditions} editor={editor} />}

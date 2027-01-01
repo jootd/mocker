@@ -18,7 +18,7 @@ const BLANK: RuleInput = {
   matchBody: "",
   format: "json",
   template: true,
-  messages: [{ body: "{}", delayMs: 0 }],
+  messages: [{ body: "", delayMs: 0 }],
   repeatMs: 0,
   closeCode: 0,
   closeReason: "",
