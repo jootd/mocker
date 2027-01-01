@@ -60,6 +60,8 @@ To share it with a team, see [Run it on a server](docs/server.md#run-it-on-a-ser
 
 Mocks answer without a login, so don't put real secrets in them.
 
+For a complete example, see [Basil](https://github.com/jootd/mocker-food-app), a food delivery app whose whole backend is mocked: login, orders, payment errors, live tracking and a support chat.
+
 ## MCP server
 
 Choose **Connect an AI agent** in the project menu. It creates a token and fills it into this command for Claude Code:
@@ -70,7 +72,7 @@ claude mcp add --transport http mocker http://localhost:8080/_mocker/mcp --heade
 
 Other clients can use the same URL and header. Agents can create, edit and delete mocks, import specs and read the request log. The tools for WebSockets are [a second server](docs/websockets.md#ai-agents).
 
-## Documentation
+## [Documentation](https://jootd.github.io/mocker-site/docs/)
 
 - [Matching and responses](docs/responses.md): rules, placeholders, CORS and the request log
 - [WebSockets](docs/websockets.md): rules, sending by hand, the connection log, and importing real services
@@ -88,7 +90,7 @@ make test
 make dist    # archives for every system, in ./dist
 ```
 
-Pushing a tag such as `v1.0.0` publishes the release and the Docker image.
+To release, describe the version in [CHANGELOG.md](CHANGELOG.md), then push its tag, such as `v1.1.0`. That publishes the binaries and the Docker image, with the changelog entry as release notes.
 
 ## License
 
