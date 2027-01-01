@@ -66,6 +66,24 @@ WebSocket mocks have a file of their own, in the **…** menu next to WebSockets
 }
 ```
 
+## Start from a real service
+
+**Import WebSockets…** also takes two other kinds of file. It shows what they would become, and you pick what to keep.
+
+| | AsyncAPI 2.x or 3.x, JSON or YAML | Browser recording (HAR) |
+|---|---|---|
+| Where from | the service's docs, or your backend team | Chrome: DevTools → Network, load the page, then the download button |
+| Gives you | every documented message | the real messages with their real delays |
+| Lacks | when the server sends something by itself | everything that didn't happen while you recorded |
+
+**AsyncAPI:** a request with a documented reply becomes a rule. Of the messages that the server sends by itself, the ticked ones are sent when an app connects. Messages come from the document's examples, or are made up from its schemas, so check them against the real service.
+
+**Recordings:** what came before the app's first message is sent on connect. What followed each message of the app becomes the reply to it. Ids such as `id` and `reqid` are copied from the question, so they fit your app's. Everything else is replayed as recorded, including old dates. Each rule keeps 50 messages and then goes quiet.
+
+A recording can contain tokens and private messages. Mocker leaves out addresses' query strings, headers and cookies, but not what is in the messages. Look before you share the mocks.
+
+Binary messages and protocols other than WebSockets are skipped. The import lists what it left out.
+
 ## AI agents
 
 The tools for WebSockets are an MCP server of their own. It takes the same token as the [main one](../README.md#mcp-server):
@@ -78,7 +96,7 @@ claude mcp add --transport http mocker-websockets http://localhost:8080/_mocker/
 
 It is an addition that nothing else depends on.
 
-1. Delete `socket/`, `socket_test.go`, `router/message.go`, `web/api/shared.go`, `ui/src/socket/` and this page.
+1. Delete `socket/`, `socket_test.go`, `router/message.go`, `web/api/shared.go`, `openapi/shared.go`, `ui/src/socket/` and this page.
 2. `grep -rn "websocket:" main.go ui/src` lists the lines that connect it. Delete them. In the one that says `was live.Reload`, put that back.
 3. Run `go mod tidy` and `make licenses`, and remove the links to this page.
 
